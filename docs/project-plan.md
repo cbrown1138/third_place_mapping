@@ -79,7 +79,7 @@ TPI scores are national and ranked within urban/rural class. CTA scores are a lo
 | Third places | OpenStreetMap via the [Overpass API](https://overpass-api.de/api/interpreter) | Same source as the TPI, but current data rather than its November 2024 pull. ODbL; credit "© OpenStreetMap contributors" |
 | National TPI 1.1 (corrected October 2026) | `third_place_index_1.1.csv`, from thirdplaceindex.org | 84,414 tracts; 1,115 in Harris County, holding 8,542 places. Read `geoid`, `geoid_2022` and `state_fips` as text |
 | Tract boundaries and land area | Census TIGER/Line 2020 tracts for Texas, and the 2020 Gazetteer (`ALAND`) | Same vintage as the TPI's `geoid` |
-| Demographics | ACS 2022 5-year: B01003 (population), B19013 (median household income), B15003 (education), B09001 (under 18) | The TPI's variables. Pull through the Census API with `census` or `cenpy` in Python. Optional: also pull ACS 2023 5-year for current figures |
+| Demographics | ACS 2022 5-year: B01003 (population), B19013 (median household income), B15003 (education), B09001 (under 18) | The TPI's variables. Pulled from the Census Bureau's keyless table-based summary files (the Census API now requires a key). Optional: also pull ACS 2023 5-year for current figures |
 | CTA boundaries | Kinder Institute | See CTA sourcing below |
 | Basemap | [OpenFreeMap](https://openfreemap.org/) Positron | Same as `neighborhood_mapping` |
 
@@ -111,7 +111,7 @@ Steps:
 - Create `data/SOURCES.md`, one row per download: dataset, year, URL, folder, download date, contents and license. Same format as `neighborhood_mapping`.
 - Copy `third_place_index_1.1.csv` and its README into `data/raw/tpi/`.
 - Obtain the full CTA boundaries and, if there is one, the crosswalk (see CTA sourcing).
-- Python environment: `scripts/requirements.txt` with `geopandas>=1.2`, `pyogrio`, `shapely>=2` (as in `neighborhood_mapping`), plus `requests`, `pandas` and `census`.
+- Python environment: `scripts/requirements.txt` with `geopandas>=1.2`, `pyogrio`, `shapely>=2` (as in `neighborhood_mapping`), plus `requests` and `pandas`.
 
 **Done when:** every raw input is on disk and logged in `SOURCES.md`, and CTA coverage is confirmed.
 
@@ -123,13 +123,15 @@ Steps:
 - Load the CTA boundaries and reproject them from EPSG:2278 as needed.
 
 **1.2 OSM third places** (`scripts/fetch_osm_places.py`)
-- Write one Overpass QL query that uses Harris County as the area (`area["wikidata"="Q26960"]` or the county's OSM relation) and returns every tag in the taxonomy for nodes, ways and relations, with `out center tags;` so polygon features come back as a center point.
+- Query every tag in `data/reference/osm_tag_taxonomy.csv` for nodes, ways and relations, with `out center tags;` so polygon features come back as a center point. One query per TPI category.
+- Query the bounding box of the TIGER county outline plus about 1 km, not the OSM county boundary (relation 1560395, Wikidata Q26676), and clip to the TIGER outline in Phase 2. That way places are clipped by the same boundary as the tracts.
 - Split the query by category if it times out, and pause between calls to stay within Overpass rate limits.
 - Save the raw responses unchanged to `data/raw/osm/third_places_<YYYY-MM-DD>.json` and record the query date. The TPI used November 1–5, 2024, so the counts are expected to be higher.
 
 **1.3 Demographics** (`scripts/fetch_acs.py`)
 - Pull the ACS 2022 5-year tables listed in Data Sources for every Harris County tract.
 - Check them against the TPI columns (`total_population`, `median_income`, `pct_bachelors`, `pct_under_18`). The TPI README says they match ACS 2022 exactly, so any mismatch is a bug in the pull.
+- **Result (Nov 28, 2026):** all five TPI demographic fields match exactly for all 1,115 tracts. This confirms the TPI used B15003 (bachelor's or higher, age 25+) and B09001 (under 18 in households).
 
 **Done when:** raw OSM, boundary and ACS files are saved and logged.
 
@@ -302,4 +304,5 @@ Each script reads from the folder before it and writes to the next one, so the w
 | Current OSM data differs from the TPI's November 2024 pull | Counts won't exactly match the TPI | Expected. The validation report explains the differences |
 | Core or extended tag set as the default score | Changes the headline numbers | Decide in Phase 2 after seeing how many places the extra tags add |
 | Overpass rate limits and timeouts | Slows collection | Split queries by category, cache raw responses |
+| Our raw pull has far more parks (2,458 vs. 970) and gardens (843 vs. 70) than the TPI in Harris County. Restaurants are closer (3,153 vs. 2,226). The raw bbox is larger than the county and includes duplicates, but that may not explain the whole gap. The TPI may have counted only some element types, or private `leisure=garden` features may be inflating ours | Distorts the TPI comparison in Phase 2 | In Phase 2, break counts down by node, way and relation and by `garden:type`, and compare with the TPI after clipping and de-duplication |
 | Large parks counted as one point | Undercounts large public spaces relative to their size | Same as the TPI. Note in the About panel |
