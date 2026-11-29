@@ -34,6 +34,16 @@ data/
 | `reference/osm_tag_taxonomy.csv` | By hand, from the TPI methodology page and the TPI 1.1 columns | 38 OSM tags → `tpi_category`, `tpi_type`, and `tpi_core` (true for the 32 tags with a TPI 1.1 column) |
 | `reference/tract_to_cta.csv` | `scripts/build_tract_cta_crosswalk.py` | 1,115 Harris County 2020 tracts → `cta_code`, `cta_name`, `ALAND`, `AWATER`, and `overlap_share` (share of tract area inside its CTA; min 0.9976). Every CTA has 1–33 tracts (median 6). Tract list matches TPI 1.1 exactly |
 
+## Processed outputs (committed)
+
+Rebuilt by running, in order: `fetch_boundaries.py`, `fetch_osm_places.py`, `fetch_acs.py`, `clean_places.py`, `assign_places.py`, `build_scores.py`, `validate.py`.
+
+| File | Built by | Contents |
+| --- | --- | --- |
+| `processed/places.csv` | `clean_places.py`, `assign_places.py` | 12,339 Harris County places from the Nov 28, 2026 OSM pull: OSM ID and link, name, TPI category and type, flags (`has_name`, `in_core`, `in_extended`, `access_private`, `multi_tag`), address tags, lon/lat, `geoid`, `cta_code`. ODbL: credit "© OpenStreetMap contributors" |
+| `processed/tract_scores.csv` | `build_scores.py` | 1,115 tracts: CTA, urban/rural class, ACS 2022 demographics, land area, place counts by category and type, rates, `local_percentile`, `per_1k_percentile`, `national_percentile`, `tpi_percentile`, `desert`, TPI 1.1 count and change |
+| `processed/cta_scores.csv` | `build_scores.py` | 143 CTAs: the same measures, with demographics summed from tracts. `median_income_est` is a population-weighted mean of tract medians. Includes a datahouston.org profile link |
+
 ## Other CTA layers found (not used)
 
 | Layer | Why not used |

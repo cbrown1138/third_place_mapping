@@ -44,7 +44,9 @@ The two TPI sources don't fully agree. `shop=convenience` has a column in the CS
 
 - Collect every tag in the table above.
 - Flag each place `tpi_core = true` if its tag has a TPI 1.1 column. Use the core set to compare against the national file.
-- Report a second "extended" total that includes the extra tags, and say in the About panel which one the map shows. **Decision needed:** core or extended as the default map score.
+- Report a second "extended" total that includes the extra tags, and say in the About panel which one the map shows.
+- **Phase 2 result:** none of the six extra tags has a Harris County place in the Nov 2026 pull, so the core and extended totals are identical. The map uses the core set.
+- **Named places only.** The TPI's Harris County counts match this project's *named* places closely (parks 970 vs. 1,031 named but 1,935 in all; gardens 70 vs. 75 named but 560 in all). So every score counts named places only, and unnamed places are kept and flagged (`has_name`). See `docs/validation.md`.
 
 ### Geography
 
@@ -142,11 +144,11 @@ Steps:
 - Classify each place with a single lookup table, `data/reference/osm_tag_taxonomy.csv`, so the taxonomy lives in one file.
 - Handle features with more than one matching tag (for example a cafe that is also tagged `shop=coffee`) by assigning one primary type through a fixed priority order, and record the rule.
 - Remove duplicates: the same place mapped as both a node and a building outline. Treat points within about 25 m that share a name and type as one place.
-- Keep places that have no name, as the TPI does, but flag them.
+- Keep places that have no name, but flag them (`has_name`) and leave them out of the scores. The TPI appears to have done the same (see Definitions).
 - Check for oddities: points outside the county, and very large parks given a single center point.
 
 **2.2 Spatial joins** (`scripts/assign_places.py`)
-- Do the point-in-polygon joins in a projected CRS (EPSG:2278 or a UTM zone), and assign each place a `tract_geoid` and a `kcta_id`.
+- Do the point-in-polygon joins in a projected CRS (EPSG:2278 or a UTM zone), and assign each place a `geoid` and a `cta_code`.
 - Places on a boundary go to the unit that contains the point.
 
 **2.3 Aggregate and score** (`scripts/build_scores.py`)
@@ -164,6 +166,8 @@ Steps:
 - Category totals add up to `total_places` for every unit.
 
 **Done when:** `validate.py` passes and `docs/validation.md` explains every remaining difference from the TPI.
+
+**Phase 2 result (Nov 28, 2026):** all 13 checks pass, and the TPI formula reproduces the published scores to within 5e-10. After clipping and de-duplication there are 12,339 places, 9,623 of them named (core). The TPI has 8,542. Tract counts correlate with the TPI at Pearson r = 0.966; 681 tracts have the same count and 984 are within ±2. The largest gains are in Atascocita, La Porte, Deer Park and Spring Southwest. A spot check of the top tract found 48 of its 51 places edited after the TPI's pull, so the gains are new OSM mapping. Outputs are `data/processed/places.csv`, `tract_scores.csv` and `cta_scores.csv`.
 
 ### Phase 3: Analysis
 
@@ -302,7 +306,7 @@ Each script reads from the folder before it and writes to the next one, so the w
 | CTAs may not nest within 2020 tracts | Demographic roll-up is harder | Resolved: all 1,115 tracts nest (`data/reference/tract_to_cta.csv`) |
 | OSM coverage varies (better in central Houston than in the suburbs and rural east) | Scores reflect mapping effort, not only real places | State it in the About panel. Optional check against another source, such as HCAD business accounts or Overture Places |
 | Current OSM data differs from the TPI's November 2024 pull | Counts won't exactly match the TPI | Expected. The validation report explains the differences |
-| Core or extended tag set as the default score | Changes the headline numbers | Decide in Phase 2 after seeing how many places the extra tags add |
+| Core or extended tag set as the default score | Changes the headline numbers | Resolved: the extra tags have no Harris County places, so the two sets are identical |
 | Overpass rate limits and timeouts | Slows collection | Split queries by category, cache raw responses |
-| Our raw pull has far more parks (2,458 vs. 970) and gardens (843 vs. 70) than the TPI in Harris County. Restaurants are closer (3,153 vs. 2,226). The raw bbox is larger than the county and includes duplicates, but that may not explain the whole gap. The TPI may have counted only some element types, or private `leisure=garden` features may be inflating ours | Distorts the TPI comparison in Phase 2 | In Phase 2, break counts down by node, way and relation and by `garden:type`, and compare with the TPI after clipping and de-duplication |
+| Resolved in Phase 2: the TPI counted named places only. Our raw pull has far more parks (2,458 vs. 970) and gardens (843 vs. 70) than the TPI in Harris County. Restaurants are closer (3,153 vs. 2,226). The raw bbox is larger than the county and includes duplicates, but that may not explain the whole gap. The TPI may have counted only some element types, or private `leisure=garden` features may be inflating ours | Distorts the TPI comparison in Phase 2 | In Phase 2, break counts down by node, way and relation and by `garden:type`, and compare with the TPI after clipping and de-duplication |
 | Large parks counted as one point | Undercounts large public spaces relative to their size | Same as the TPI. Note in the About panel |
