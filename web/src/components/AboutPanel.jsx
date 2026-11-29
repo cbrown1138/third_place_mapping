@@ -42,8 +42,8 @@ export default function AboutPanel({ meta, onClose }) {
           {n(meta?.places_scored)} named places from OpenStreetMap, pulled {pulled}, in the TPI&rsquo;s ten
           categories: food and beverage, personal services, traditional retail, civic and educational, public spaces,
           cultural and arts, commercial retail, fitness and wellness, entertainment and gaming, and work and creation.
-          Places without a name ({n(meta ? meta.places_total - meta.places_named : null)}, mostly park and sports-ground
-          outlines) can be shown on the map but aren&rsquo;t counted, matching the TPI. Every place is equal: a park
+          Places without a name ({n(meta ? meta.places_total - meta.places_named : null)}, mostly parks,
+          sports grounds and gardens) can be shown on the map but aren&rsquo;t counted, matching the TPI. Every place is equal: a park
           counts the same as a coffee shop.
         </p>
 

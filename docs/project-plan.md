@@ -63,12 +63,14 @@ Follow the TPI method, then add measures for local comparison.
 | Measure | Definition |
 | --- | --- |
 | `total_places` | Count of third places in the unit |
-| `places_per_1k` | `total_places` ÷ population × 1,000 |
+| `places_per_1k` | `total_places` ÷ population × 1,000. Left blank for units with fewer than 500 residents (`low_population`) |
 | `places_per_sqmi` | `total_places` ÷ Census land area (`ALAND`). Do not use the TPI's `area_sq_miles`, which its README says overstates area about 2.35× |
 | `tpi_percentile` (tracts) | The published TPI 1.1 score: the national percentile within the tract's urban/rural class |
 | `local_percentile` | Same formula as the TPI, (units with fewer places) ÷ (units − 1), ranked within Harris County only, among CTAs or among tracts |
 | Category counts | One count per TPI category, so the map can show what kind of places each area has |
-| Desert flag | `local_percentile < 0.25`, matching the TPI's "limited availability" band |
+| `per_1k_percentile` | The same formula applied to `places_per_1k` |
+| `national_percentile` (tracts) | This project's count ranked against the TPI 1.1 national distribution in the tract's class. It overstates Harris County, because the national file is from 2024 (see `docs/findings.md`, section 6) |
+| Desert flag | `local_percentile < 0.25`, matching the TPI's "limited availability" band. The map flags CTAs by `per_1k_percentile < 0.25` instead, since CTA sizes vary |
 
 TPI scores are national and ranked within urban/rural class. CTA scores are a local ranking, so the map and About panel must label which is which.
 
@@ -80,7 +82,7 @@ TPI scores are national and ranked within urban/rural class. CTA scores are a lo
 | --- | --- | --- |
 | Third places | OpenStreetMap via the [Overpass API](https://overpass-api.de/api/interpreter) | Same source as the TPI, but current data rather than its November 2024 pull. ODbL; credit "© OpenStreetMap contributors" |
 | National TPI 1.1 (corrected October 2026) | `third_place_index_1.1.csv`, from thirdplaceindex.org | 84,414 tracts; 1,115 in Harris County, holding 8,542 places. Read `geoid`, `geoid_2022` and `state_fips` as text |
-| Tract boundaries and land area | Census TIGER/Line 2020 tracts for Texas, and the 2020 Gazetteer (`ALAND`) | Same vintage as the TPI's `geoid` |
+| Tract boundaries and land area | Census TIGER/Line 2020 tracts for Texas, including land area (`ALAND`) | Same vintage as the TPI's `geoid` |
 | Demographics | ACS 2022 5-year: B01003 (population), B19013 (median household income), B15003 (education), B09001 (under 18) | The TPI's variables. Pulled from the Census Bureau's keyless table-based summary files (the Census API now requires a key). Optional: also pull ACS 2023 5-year for current figures |
 | CTA boundaries | Kinder Institute | See CTA sourcing below |
 | Basemap | [OpenFreeMap](https://openfreemap.org/) Positron | Same as `neighborhood_mapping` |
@@ -96,7 +98,7 @@ The notes below record what was checked first:
 
 Steps:
 
-1. Look for the full CTA boundary file and a tract-to-CTA crosswalk in the Kinder Urban Data Platform catalog (https://www.kinderudp.org), which the `neighborhood_mapping` project already has access to.
+1. Look for the full CTA boundary file and a tract-to-CTA crosswalk in the Kinder Urban Data Platform catalog (https://www.kinderudp.org).
 2. If neither is there, ask the Kinder Institute for the CTA shapefile and the tract-to-CTA definition.
 3. Check whether CTAs are built from whole 2020 tracts:
    - If they are, build `data/reference/tract_to_cta.csv` and roll tract demographics up to CTAs by summing (medians come from population-weighted averages of tract medians, labeled as estimates).
@@ -195,8 +197,8 @@ Steps:
 | Map | MapLibre GL JS |
 | Basemap | OpenFreeMap Positron (`https://tiles.openfreemap.org/styles/positron`) |
 | Lint | oxlint |
-| Data | GeoJSON in `web/public/data/`, simplified with mapshaper |
-| Charts | Optional: a small library such as Observable Plot for the CTA profile panel. Phase 3 figures use matplotlib (static PNGs in `docs/figures/`) |
+| Data | GeoJSON in `web/public/data/`, simplified as a coverage with shapely (`coverage_simplify`) so neighbors keep shared edges |
+| Charts | The profile panel's category bars are plain HTML and CSS. Phase 3 figures use matplotlib (static PNGs in `docs/figures/`) |
 | Story sections | Scrollama, for the later story map |
 | Hosting | GitHub Pages |
 
@@ -206,16 +208,16 @@ Start by copying the `neighborhood_mapping/web` setup (`config.js`, `MapView.jsx
 
 | File | Contents | Approx. size target |
 | --- | --- | --- |
-| `cta.geojson` | CTA polygons with scores, category counts and demographics | < 1 MB |
-| `tracts.geojson` | Tract polygons with local and TPI scores | < 3 MB (simplify with mapshaper, keeping shared edges) |
-| `places.geojson` | Points: name, category, type, OSM link | Expected 10,000–15,000 points; switch to PMTiles if it gets too slow |
+| `ctas.geojson` | CTA polygons with scores, category counts and demographics | < 1 MB (actual: 0.5 MB) |
+| `tracts.geojson` | Tract polygons with local and TPI scores | < 3 MB (actual: 1.9 MB) |
+| `places.geojson` | Points: name, category, type, address, OSM ID | 12,339 points, 3.2 MB (well under 1 MB gzipped); switch to PMTiles if it gets too slow |
 | `county.geojson` | Harris County outline | Small |
 
-Round coordinates to 6 decimal places and drop fields the map doesn't use.
+Round coordinates (5 decimal places for polygons, 6 for points) and drop fields the map doesn't use.
 
 **Must have (first release)**
 
-- Choropleth of CTAs colored by the selected score. **Default (decided Nov 29, 2026):** places per 1,000 residents (`per_1k_percentile`) for CTAs and the TPI-style count (`local_percentile`) for tracts. See `docs/findings.md` section 2. Use a sequential, color-blind-safe palette (for example a 5-class blue scale matching the TPI's four bands plus a no-data class), and label each class in words.
+- Choropleth of CTAs colored by the selected score. **Default (decided Nov 29, 2026):** places per 1,000 residents (`per_1k_percentile`) for CTAs and the TPI-style count (`local_percentile`) for tracts. See `docs/findings.md` section 2. Built with a four-class blue ramp (the TPI's four bands) plus a gray no-data class, each labeled in words.
 - A geography toggle between CTAs and tracts.
 - A measure picker: local percentile, places per 1,000 residents, total places, and one map per category.
 - A place-points layer that appears when zoomed in, colored by category, with clustering when zoomed out.
@@ -237,6 +239,7 @@ Round coordinates to 6 decimal places and drop fields the map doesn't use.
 - Story map sections built from `docs/findings.md`.
 - Change over time: re-run the OSM pull each year and compare snapshots.
 - Walking distance (for example, places within a 10-minute walk of each block group) to address the TPI's boundary-effect limitation.
+- A two-CTA comparison view, and a scatter plot of score against income linked to the map (moved here from "Should have" in Phase 4).
 
 **Phase 4 result (Nov 29, 2026):** the map is in `web/` (see `web/README.md`), and `scripts/export_web.py` writes its data to `web/public/data/`.
 - **Done (must have):** the CTA/tract toggle with its defaults; a measure picker for per resident, total, national TPI (tracts only) and nine categories; a legend with class counts; place clusters and points with category toggles and an unnamed-places option; a profile panel; CTA search; the About panel; the phone layout; keyboard-usable controls.

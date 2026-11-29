@@ -100,7 +100,10 @@ export default function ProfilePanel({ feature, features, geography, onClose, on
         <p className="note">No named third places in OpenStreetMap.</p>
       )}
       {p.places_unnamed > 0 && (
-        <p className="note">Plus {p.places_unnamed} unnamed places, not counted (mostly park and sports-ground outlines).</p>
+        <p className="note">
+          Plus {p.places_unnamed} {p.places_unnamed === 1 ? 'place' : 'places'} with no name in OpenStreetMap, not
+          counted.
+        </p>
       )}
 
       <h3>Who lives here</h3>

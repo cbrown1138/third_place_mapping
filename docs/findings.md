@@ -79,7 +79,7 @@ Across tracts, the number of third places per resident barely tracks median hous
 | Q4 | $75,216 – $105,667 | 1.74 | 27% |
 | Q5 (highest) | $105,677 – $250,001 | 2.50 | 17% |
 
-The highest-income tracts are the least likely to be deserts (17%). The lowest-income tracts are the most likely (31%), even though their average rate per resident is second highest. The places in lower-income tracts are concentrated in fewer tracts.
+The highest-income tracts are the least likely to be deserts (17%). The lowest-income tracts are the most likely (31%), even though their average rate per resident is second highest. They also have the largest share of tracts with no third place at all: 11%, vs. 5% in the highest-income fifth.
 
 The bigger difference is in the *kind* of third place:
 
@@ -111,7 +111,7 @@ Education follows the same direction more weakly (ρ = 0.21 between percent with
 
 In the median CTA, food and drink make up 31% of third places and civic places 25%. Public spaces are 11%, traditional retail 9% and personal services 5%. Cultural, commercial and entertainment venues are rare everywhere.
 
-The library and community-centre gaps partly reflect OpenStreetMap coverage, not just real gaps. Branch libraries and community centres are often mapped only as buildings with no tag. Check these against the Harris County Public Library and Houston Public Library branch lists before reporting them as service gaps.
+Some of these gaps may reflect OpenStreetMap coverage rather than real absences: a library or community centre counts only if it is mapped and tagged as one. Check the library and community-centre gaps against the Harris County Public Library and Houston Public Library branch lists before reporting them as service gaps.
 
 ## 6. Harris County compared with the nation
 
@@ -121,8 +121,9 @@ The library and community-centre gaps partly reflect OpenStreetMap coverage, not
 
 ## 7. How far to trust it
 
-- **Mapping effort varies.** Between the TPI's pull and this one, counts grew most in Atascocita (+144 places), La Porte / Shoreacres (+78) and Spring Southwest (+50), driven by new mapping (see validation.md). Areas that haven't had that attention will look emptier than they are. Where unnamed places are more common, mapping is less detailed: 24–26% of places in the top two income quintiles are unnamed, vs. 17% in the lowest.
-- **Named places only.** Scores leave out the 2,716 places without a name, which are mostly park and sports-ground outlines. This matches the TPI, but undercounts public space.
+- **Mapping effort varies.** Between the TPI's pull and this one, counts grew most in Atascocita (+144 places), La Porte / Shoreacres (+78) and Spring Southwest (+50). A spot check of the tract with the largest gain, in Atascocita, found the increase was new mapping (see validation.md). Areas that haven't had that attention will look emptier than they are.
+- **The named-only rule doesn't fall evenly.** 24–26% of places in the top two income quintiles have no name, vs. 17% in the lowest, so leaving out unnamed places removes more from higher-income areas.
+- **Named places only.** Scores leave out the 2,716 places without a name. 70% are parks, sports grounds and gardens, and about 400 are convenience stores. This matches the TPI, but undercounts public space.
 - **Presence, not quality or access.** A count says nothing about cost, hours, welcome or how easy a place is to reach on foot. The TPI's own limitations apply.
 - **Boundaries cut through neighborhoods.** A resident near a tract or CTA edge may be well served by places just across the line. A walking-distance measure (in the plan's "Later" list) would fix this.
 

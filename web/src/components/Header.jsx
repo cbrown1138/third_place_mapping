@@ -42,8 +42,10 @@ export default function Header({ ctas, onSearch, onAbout, onReset }) {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
-              // Picking from the list fills the whole name; go straight there.
-              if (byName.has(e.target.value.toLowerCase())) submit(e.target.value)
+              // Picking a suggestion from the list goes straight there. Typing doesn't, because some
+              // names start other names ("Spring" and "Spring Branch East"); Enter submits those.
+              const picked = ['insertReplacementText', undefined].includes(e.nativeEvent.inputType)
+              if (picked && byName.has(e.target.value.toLowerCase())) submit(e.target.value)
             }}
           />
           <datalist id={listId}>
