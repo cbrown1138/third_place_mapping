@@ -1,0 +1,303 @@
+# Project Plan: Harris County Third Place Mapping
+
+Map the availability of third places across Harris County, Texas, at two scales: 2020 Census tracts, and the Kinder Institute's Community Tabulation Areas (CTAs). Use the definitions and data sources of the national [Third Place Index](https://thirdplaceindex.org/methodology/) (TPI), and deliver the results as a React and MapLibre web map, the same stack the `neighborhood_mapping` project uses.
+
+## Goals
+
+1. Rebuild the TPI place inventory for Harris County from current OpenStreetMap data, using the TPI's tag list, so the results can be checked against the published national file.
+2. Report third place counts, per-capita rates and percentile scores for every tract and every CTA in Harris County.
+3. Publish an interactive web map that lets users compare CTAs and tracts, browse the places themselves, and read the scores alongside demographics.
+
+## Questions the analysis should answer
+
+- Which CTAs and tracts are third place deserts, and which have the most third places?
+- Do third places follow income, education, or the share of children in the population?
+- Which kinds of third place does each area have (food and drink, civic, parks, and so on), and which kinds is it missing?
+- How do the Harris County results compare with the national TPI?
+
+---
+
+## 1. Definitions
+
+### Third place
+
+Ray Oldenburg's definition, as used by the TPI: informal public gathering places separate from home (the first place) and work (the second place). The TPI includes traditional places, such as cafes, barbershops and pubs, and modern ones, such as gyms, coworking spaces and game cafes.
+
+### Place taxonomy (from the TPI methodology page)
+
+Use these OSM tags exactly as the TPI lists them. The `TPI column` heading shows which tags have their own column in the published TPI 1.1 CSV.
+
+| TPI category | OSM tags | TPI column |
+| --- | --- | --- |
+| Food and beverage | `amenity=cafe`, `shop=coffee`, `amenity=ice_cream`, `amenity=restaurant`, `amenity=food_court`, `amenity=bar`, `amenity=pub`, `amenity=biergarten` | All |
+| Personal services | `shop=hairdresser`, `shop=beauty` | All |
+| Traditional retail | `shop=convenience`, `shop=books`, `amenity=marketplace` | All |
+| Civic and educational | `amenity=place_of_worship`, `amenity=library`, `amenity=social_facility`, `amenity=community_centre` | All |
+| Public spaces | `leisure=park`, `leisure=garden`, `place=square`, `landuse=village_green`, `leisure=plaza`, `leisure=community_garden` | `leisure=plaza` and `leisure=community_garden` have none |
+| Cultural and arts | `amenity=theatre`, `amenity=cinema`, `amenity=arts_centre` | All |
+| Commercial retail | `shop=department_store`, `shop=mall` | All |
+| Fitness and wellness | `leisure=fitness_centre`, `leisure=sports_centre`, `amenity=gym` | `amenity=gym` has none |
+| Entertainment and gaming | `leisure=bowling_alley`, `leisure=amusement_arcade`, `leisure=escape_game`, `amenity=game_cafe` | `amenity=game_cafe` has none |
+| Work and creation | `amenity=coworking_space`, `amenity=hackerspace`, `craft=workshop` | Only `amenity=coworking_space` has one |
+
+The two TPI sources don't fully agree. `shop=convenience` has a column in the CSV but is missing from the methodology page's tag list, and the methodology page lists tags that have no CSV column. To keep both options open:
+
+- Collect every tag in the table above.
+- Flag each place `tpi_core = true` if its tag has a TPI 1.1 column. Use the core set to compare against the national file.
+- Report a second "extended" total that includes the extra tags, and say in the About panel which one the map shows. **Decision needed:** core or extended as the default map score.
+
+### Geography
+
+| Unit | Count | Source | Use |
+| --- | --- | --- | --- |
+| Harris County | 1 | Census TIGER/Line 2020, county FIPS `48201` | Study area boundary and clip |
+| 2020 Census tracts | 1,115 (TPI file: 1,066 Urbanized Area, 49 Rural) | Census TIGER/Line 2020 | Fine-grained map layer, and the TPI comparison |
+| Kinder Community Tabulation Areas (CTAs) | About 143 (to confirm) | Kinder Institute, [datahouston.org](https://www.datahouston.org) | Main map layer and neighborhood profiles |
+
+### Scores
+
+Follow the TPI method, then add measures for local comparison.
+
+| Measure | Definition |
+| --- | --- |
+| `total_places` | Count of third places in the unit |
+| `places_per_1k` | `total_places` ÷ population × 1,000 |
+| `places_per_sqmi` | `total_places` ÷ Census land area (`ALAND`). Do not use the TPI's `area_sq_miles`, which its README says overstates area about 2.35× |
+| `tpi_percentile` (tracts) | The published TPI 1.1 score: the national percentile within the tract's urban/rural class |
+| `local_percentile` | Same formula as the TPI, (units with fewer places) ÷ (units − 1), ranked within Harris County only, among CTAs or among tracts |
+| Category counts | One count per TPI category, so the map can show what kind of places each area has |
+| Desert flag | `local_percentile < 0.25`, matching the TPI's "limited availability" band |
+
+TPI scores are national and ranked within urban/rural class. CTA scores are a local ranking, so the map and About panel must label which is which.
+
+---
+
+## 2. Data Sources
+
+| Dataset | Source | Notes |
+| --- | --- | --- |
+| Third places | OpenStreetMap via the [Overpass API](https://overpass-api.de/api/interpreter) | Same source as the TPI, but current data rather than its November 2024 pull. ODbL; credit "© OpenStreetMap contributors" |
+| National TPI 1.1 (corrected October 2026) | `third_place_index_1.1.csv`, from thirdplaceindex.org | 84,414 tracts; 1,115 in Harris County, holding 8,542 places. Read `geoid`, `geoid_2022` and `state_fips` as text |
+| Tract boundaries and land area | Census TIGER/Line 2020 tracts for Texas, and the 2020 Gazetteer (`ALAND`) | Same vintage as the TPI's `geoid` |
+| Demographics | ACS 2022 5-year: B01003 (population), B19013 (median household income), B15003 (education), B09001 (under 18) | The TPI's variables. Pull through the Census API with `census` or `cenpy` in Python. Optional: also pull ACS 2023 5-year for current figures |
+| CTA boundaries | Kinder Institute | See CTA sourcing below |
+| Basemap | [OpenFreeMap](https://openfreemap.org/) Positron | Same as `neighborhood_mapping` |
+
+### CTA sourcing (Phase 0 blocker)
+
+What has been checked so far:
+
+- datahouston.org is a JavaScript app that loads its data from a private API, so it offers no file to download. Each CTA has a profile page at `https://www.datahouston.org/neighborhood/K###.html`.
+- A public ArcGIS layer, [Kinder_Community_Tabulation_Area](https://services.arcgis.com/su8ic9KbA7PYVxPS/ArcGIS/rest/services/Kinder_Community_Tabulation_Area/FeatureServer/0), has the fields `kcta_id` (for example `K042`), `kcta_name`, `region`, `cen_lat`, `cen_lng` and `profile`. It holds only **56 CTAs**, clipped to Harris County Precinct 2 (layer name `kinder_cta_pct2_clip`), in EPSG:2278. It confirms the ID format but is not the full set.
+
+Steps:
+
+1. Look for the full CTA boundary file and a tract-to-CTA crosswalk in the Kinder Urban Data Platform catalog (https://www.kinderudp.org), which the `neighborhood_mapping` project already has access to.
+2. If neither is there, ask the Kinder Institute for the CTA shapefile and the tract-to-CTA definition.
+3. Check whether CTAs are built from whole 2020 tracts:
+   - If they are, build `data/reference/tract_to_cta.csv` and roll tract demographics up to CTAs by summing (medians come from population-weighted averages of tract medians, labeled as estimates).
+   - If they are not, use areal or block-population weighting from 2020 Census blocks (P1 table) to apportion tract demographics.
+4. Either way, assign places to CTAs directly by point-in-polygon, not through tracts.
+
+---
+
+## 3. Phases
+
+### Phase 0: Setup and sourcing
+
+- Set up the repo with the same layout as `neighborhood_mapping` (see Project Structure below), with a `.gitignore` for `data/raw/`, `data/interim/` and `web/node_modules/`.
+- Create `data/SOURCES.md`, one row per download: dataset, year, URL, folder, download date, contents and license. Same format as `neighborhood_mapping`.
+- Copy `third_place_index_1.1.csv` and its README into `data/raw/tpi/`.
+- Obtain the full CTA boundaries and, if there is one, the crosswalk (see CTA sourcing).
+- Python environment: `scripts/requirements.txt` with `geopandas>=1.2`, `pyogrio`, `shapely>=2` (as in `neighborhood_mapping`), plus `requests`, `pandas` and `census`.
+
+**Done when:** every raw input is on disk and logged in `SOURCES.md`, and CTA coverage is confirmed.
+
+### Phase 1: Data collection
+
+**1.1 Boundaries** (`scripts/fetch_boundaries.py`)
+- Download TIGER/Line 2020 Texas tracts, keep `COUNTYFP = 201`, and keep the Census land area.
+- Dissolve the tracts to get the Harris County outline.
+- Load the CTA boundaries and reproject them from EPSG:2278 as needed.
+
+**1.2 OSM third places** (`scripts/fetch_osm_places.py`)
+- Write one Overpass QL query that uses Harris County as the area (`area["wikidata"="Q26960"]` or the county's OSM relation) and returns every tag in the taxonomy for nodes, ways and relations, with `out center tags;` so polygon features come back as a center point.
+- Split the query by category if it times out, and pause between calls to stay within Overpass rate limits.
+- Save the raw responses unchanged to `data/raw/osm/third_places_<YYYY-MM-DD>.json` and record the query date. The TPI used November 1–5, 2024, so the counts are expected to be higher.
+
+**1.3 Demographics** (`scripts/fetch_acs.py`)
+- Pull the ACS 2022 5-year tables listed in Data Sources for every Harris County tract.
+- Check them against the TPI columns (`total_population`, `median_income`, `pct_bachelors`, `pct_under_18`). The TPI README says they match ACS 2022 exactly, so any mismatch is a bug in the pull.
+
+**Done when:** raw OSM, boundary and ACS files are saved and logged.
+
+### Phase 2: Data cleaning and processing
+
+**2.1 Normalize the places** (`scripts/clean_places.py`)
+- Make one row per OSM element: `osm_type`, `osm_id`, `name`, `tag_key`, `tag_value`, `tpi_category`, `tpi_type`, `tpi_core`, `lon`, `lat`, and the address tags if present.
+- Classify each place with a single lookup table, `data/reference/osm_tag_taxonomy.csv`, so the taxonomy lives in one file.
+- Handle features with more than one matching tag (for example a cafe that is also tagged `shop=coffee`) by assigning one primary type through a fixed priority order, and record the rule.
+- Remove duplicates: the same place mapped as both a node and a building outline. Treat points within about 25 m that share a name and type as one place.
+- Keep places that have no name, as the TPI does, but flag them.
+- Check for oddities: points outside the county, and very large parks given a single center point.
+
+**2.2 Spatial joins** (`scripts/assign_places.py`)
+- Do the point-in-polygon joins in a projected CRS (EPSG:2278 or a UTM zone), and assign each place a `tract_geoid` and a `kcta_id`.
+- Places on a boundary go to the unit that contains the point.
+
+**2.3 Aggregate and score** (`scripts/build_scores.py`)
+- Count places by category and type for each tract and each CTA.
+- Join the ACS data to the tracts, and roll it up to the CTAs (see CTA sourcing).
+- Compute the scores defined in Definitions → Scores.
+- Join the published TPI 1.1 fields to the tracts on `geoid`.
+
+**2.4 Validate** (`scripts/validate.py`, results written to `docs/validation.md`)
+- 1,115 tracts, with no GEOIDs missing or extra.
+- Every place falls in exactly one tract and one CTA.
+- The CTAs cover the county with no gaps or overlaps, or any gaps are documented.
+- The core-set tract counts are compared against TPI 1.1: report correlation, the overall difference, and the 20 tracts with the largest changes. Then spot-check them in OSM, since an OSM change and a pipeline bug look the same here.
+- Reproduce the TPI percentile for a sample of tracts by ranking against the national file, to confirm the formula is understood.
+- Category totals add up to `total_places` for every unit.
+
+**Done when:** `validate.py` passes and `docs/validation.md` explains every remaining difference from the TPI.
+
+### Phase 3: Analysis
+
+- Make summary tables: top and bottom CTAs, desert CTAs and tracts, and category mix by CTA.
+- Compare scores with income, education and the share of children (scatter plots and correlations), at both tract and CTA level.
+- Show where the local and national rankings disagree, for example tracts that rank low nationally but high within Harris County.
+- Write up the findings in `docs/findings.md`. This text becomes the web map's story sections.
+
+### Phase 4: Web map
+
+**Stack** (same as `neighborhood_mapping/web`):
+
+| Piece | Choice |
+| --- | --- |
+| Build | Vite |
+| UI | React 19 |
+| Map | MapLibre GL JS |
+| Basemap | OpenFreeMap Positron (`https://tiles.openfreemap.org/styles/positron`) |
+| Lint | oxlint |
+| Data | GeoJSON in `web/public/data/`, simplified with mapshaper |
+| Charts | Optional: a small library such as Observable Plot for the CTA profile panel |
+| Story sections | Scrollama, for the later story map |
+| Hosting | GitHub Pages |
+
+Start by copying the `neighborhood_mapping/web` setup (`config.js`, `MapView.jsx`, `Legend.jsx`, `Header.jsx`, `AboutPanel.jsx`), then adapt it.
+
+**Data files for the web map** (`scripts/export_web.py`)
+
+| File | Contents | Approx. size target |
+| --- | --- | --- |
+| `cta.geojson` | CTA polygons with scores, category counts and demographics | < 1 MB |
+| `tracts.geojson` | Tract polygons with local and TPI scores | < 3 MB (simplify with mapshaper, keeping shared edges) |
+| `places.geojson` | Points: name, category, type, OSM link | Expected 10,000–15,000 points; switch to PMTiles if it gets too slow |
+| `county.geojson` | Harris County outline | Small |
+
+Round coordinates to 6 decimal places and drop fields the map doesn't use.
+
+**Must have (first release)**
+
+- Choropleth of CTAs colored by the selected score. Use a sequential, color-blind-safe palette (for example a 5-class blue scale matching the TPI's four bands plus a no-data class), and label each class in words.
+- A geography toggle between CTAs and tracts.
+- A measure picker: local percentile, places per 1,000 residents, total places, and one map per category.
+- A place-points layer that appears when zoomed in, colored by category, with clustering when zoomed out.
+- Click a CTA or tract to open a profile panel: name, score, rank, category breakdown, demographics, and a link to the datahouston.org profile.
+- A legend with counts, and toggles to show or hide categories.
+- Search by CTA name.
+- About panel: the third place definition, methodology, data sources and dates, the core and extended tag sets, the area caveat, OSM coverage limits, and attribution for OSM, the Census, the Kinder Institute and the TPI (O'Neil 2025).
+- Mobile layout and keyboard access, following the accessibility checks in `neighborhood_mapping/docs/web-map-plan.md`.
+
+**Should have**
+
+- A comparison view: two CTAs side by side.
+- Scatter plot of score against median income, linked to the map so selecting a point highlights the area.
+- Shareable URLs that save the view, the geography and the measure.
+- A national TPI view: tracts colored by their published `third_place_percentile`.
+
+**Later**
+
+- Story map sections built from `docs/findings.md`.
+- Change over time: re-run the OSM pull each year and compare snapshots.
+- Walking distance (for example, places within a 10-minute walk of each block group) to address the TPI's boundary-effect limitation.
+
+### Phase 5: QA and deploy
+
+- Check that the map's numbers match `data/processed/` for 10 random CTAs and 10 random tracts.
+- Test in Chrome, Safari, Firefox, and on a phone at 375 px.
+- Run a color-blindness simulation on the palette.
+- Deploy `web/dist` to GitHub Pages with a GitHub Actions workflow, and set the Vite `base` to `/third_place_mapping/`.
+- Add the live link and a short methods summary to `README.md`.
+
+---
+
+## 4. Project Structure
+
+```
+third_place_mapping/
+├── README.md
+├── docs/
+│   ├── project-plan.md        # This file
+│   ├── validation.md          # Phase 2 results
+│   └── findings.md            # Phase 3 write-up
+├── data/
+│   ├── SOURCES.md             # Download log
+│   ├── raw/                   # git-ignored: osm/, tiger/, acs/, tpi/, kinder/
+│   ├── interim/               # git-ignored: cleaned places, joined tables
+│   ├── processed/             # Scored tracts and CTAs (committed)
+│   └── reference/             # osm_tag_taxonomy.csv, tract_to_cta.csv (committed)
+├── scripts/
+│   ├── requirements.txt
+│   ├── fetch_boundaries.py
+│   ├── fetch_osm_places.py
+│   ├── fetch_acs.py
+│   ├── clean_places.py
+│   ├── assign_places.py
+│   ├── build_scores.py
+│   ├── validate.py
+│   └── export_web.py
+└── web/                       # Vite + React + MapLibre, as in neighborhood_mapping
+    ├── index.html
+    ├── package.json
+    ├── vite.config.js
+    ├── public/data/           # Output of export_web.py
+    └── src/
+        ├── App.jsx
+        ├── config.js          # Basemap, palette, measures, data URLs
+        └── components/
+            ├── MapView.jsx
+            ├── Legend.jsx
+            ├── MeasurePicker.jsx
+            ├── ProfilePanel.jsx
+            ├── Header.jsx
+            └── AboutPanel.jsx
+```
+
+Each script reads from the folder before it and writes to the next one, so the whole pipeline can be re-run from `data/raw/`.
+
+---
+
+## 5. Milestones
+
+| # | Milestone | Output |
+| --- | --- | --- |
+| 1 | Sources confirmed | Full CTA boundaries in hand, `SOURCES.md` started |
+| 2 | Raw data collected | OSM, TIGER, ACS and TPI files in `data/raw/` |
+| 3 | Clean and scored | `data/processed/` tables for tracts and CTAs |
+| 4 | Validated | `docs/validation.md`, comparison with TPI 1.1 |
+| 5 | Map MVP | Choropleth, toggles, profile panel, running locally |
+| 6 | Analysis | `docs/findings.md` |
+| 7 | Launch | Live on GitHub Pages, README updated |
+
+## 6. Risks and Open Questions
+
+| Item | Impact | Plan |
+| --- | --- | --- |
+| Full CTA boundary file isn't public | Blocks the main map layer | Kinder UDP catalog, then ask the Kinder Institute. Fallback: launch with tracts and add CTAs later |
+| CTAs may not nest within 2020 tracts | Demographic roll-up is harder | Block-population weighting |
+| OSM coverage varies (better in central Houston than in the suburbs and rural east) | Scores reflect mapping effort, not only real places | State it in the About panel. Optional check against another source, such as HCAD business accounts or Overture Places |
+| Current OSM data differs from the TPI's November 2024 pull | Counts won't exactly match the TPI | Expected. The validation report explains the differences |
+| Core or extended tag set as the default score | Changes the headline numbers | Decide in Phase 2 after seeing how many places the extra tags add |
+| Overpass rate limits and timeouts | Slows collection | Split queries by category, cache raw responses |
+| Large parks counted as one point | Undercounts large public spaces relative to their size | Same as the TPI. Note in the About panel |
