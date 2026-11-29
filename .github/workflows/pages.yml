@@ -1,13 +1,10 @@
-# Builds the web map and publishes it to GitHub Pages.
+# Builds the web map and publishes it to GitHub Pages on every push to main.
 # Site: https://cbrown1138.github.io/third_place_mapping/
 name: Deploy map to GitHub Pages
 
-# Manual only for now: the repo is private and GitHub's free plan serves Pages only from public
-# repos, so a deploy would fail. To go live, make the repo public (or upgrade the plan), turn on
-# Pages with "GitHub Actions" as the source, and add back:
-#   push:
-#     branches: [main]
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

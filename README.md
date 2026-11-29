@@ -10,7 +10,9 @@ Maps third places (community gathering spaces beyond home and work) across Harri
 
 ## Web map
 
-The interactive map is in [web/](web/) (React, Vite, MapLibre). See [web/README.md](web/README.md) to run it.
+**Live map: https://cbrown1138.github.io/third_place_mapping/**
+
+The code is in [web/](web/) (React, Vite, MapLibre). See [web/README.md](web/README.md) to run it locally. Every push to `main` rebuilds and republishes the site (`.github/workflows/pages.yml`).
 
 ## Pipeline
 

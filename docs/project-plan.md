@@ -263,7 +263,7 @@ Round coordinates (5 decimal places for polygons, 6 for points) and drop fields 
 - **Colors:** the choropleth ramp moved to the reference blue steps 250/350/500/650, so the lightest class clears 2:1 against the page. It passes the ordinal checks (one hue, steps that read light to dark, visible gaps). The point colors passed the all-pairs colorblind checks in Phase 4.
 - **Keyboard:** Tab reaches search, Reset view, About and then the controls panel (moved before the map in the DOM). Arrow keys change the area type and the measure, Enter in search opens a profile, and Escape closes the profile and the About panel. Tracts can only be selected by mouse or touch, or from a CTA profile.
 - **Deploy workflow:** `.github/workflows/pages.yml` runs `npm ci`, lint and build, then deploys `web/dist`, the same as `neighborhood_mapping`. Those build steps pass locally.
-- **Not published (decided Nov 29, 2026):** the repo stays private for now. GitHub's free plan serves Pages only from public repos (`HTTP 422: Your current plan does not support GitHub Pages for this repository`), so the workflow is set to run only by hand. To publish later: make the repo public, or upgrade to GitHub Pro, or host on another static host. Then turn on Pages with GitHub Actions as the source, restore the `push` trigger, and add the live link to `README.md`. The site URL will be https://cbrown1138.github.io/third_place_mapping/.
+- **Published (Nov 29, 2026):** the repo was made public, Pages was turned on with GitHub Actions as the source, and the workflow deploys on every push to `main`. Live at https://cbrown1138.github.io/third_place_mapping/. (Earlier the same day, publishing was held because GitHub's free plan serves Pages only from public repos.)
 
 ---
 
@@ -325,7 +325,7 @@ Each script reads from the folder before it and writes to the next one, so the w
 | 4 | Validated | `docs/validation.md`, comparison with TPI 1.1 |
 | 5 | Map MVP | Choropleth, toggles, profile panel, running locally |
 | 6 | Analysis | `docs/findings.md` |
-| 7 | Launch | Live on GitHub Pages, README updated |
+| 7 | Launch | Live on GitHub Pages, README updated (done Nov 29, 2026) |
 
 ## 6. Risks and Open Questions
 

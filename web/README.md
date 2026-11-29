@@ -2,6 +2,8 @@
 
 React + Vite map of third places across Harris County, using [MapLibre GL JS](https://maplibre.org/) and the OpenFreeMap Positron basemap. Built on the same setup as the `neighborhood_mapping` web app. If the basemap can't load, the data draws on a plain background.
 
+Live: https://cbrown1138.github.io/third_place_mapping/
+
 ## Run
 
 ```bash
@@ -51,4 +53,5 @@ src/
 - **Choropleth:** one blue ramp in four classes. Percentile measures use the Third Place Index's bands (quarters). Category measures give "none" its own class and split the rest into thirds.
 - **Place points:** colored by three groups (food and drink, civic and public, shops and services). Three colors is the most that stay distinguishable for colorblind readers when every pair can sit side by side on a map. The category is always named in the legend and the popup. Points appear from zoom 11 as clusters and from zoom 13 one by one.
 - **Sharing:** the URL hash keeps the geography, the measure and the selected area.
+- **Deploy:** every push to `main` builds this folder and publishes it to GitHub Pages (see `../.github/workflows/pages.yml`).
 - **Testing:** add `?debug` to the URL to expose the map object as `window.__map`.
