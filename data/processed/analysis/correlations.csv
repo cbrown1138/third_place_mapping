@@ -1,0 +1,34 @@
+unit,measure,driver,spearman
+tract,total_places,Population,0.136
+tract,total_places,Land area,0.275
+tract,total_places,Median income,0.147
+tract,total_places,% bachelor's+,0.172
+tract,total_places,% under 18,-0.154
+tract,places_per_1k,Population,-0.226
+tract,places_per_1k,Land area,0.06
+tract,places_per_1k,Median income,0.059
+tract,places_per_1k,% bachelor's+,0.181
+tract,places_per_1k,% under 18,-0.281
+tract,places_per_sqmi,Population,-0.251
+tract,places_per_sqmi,Land area,-0.383
+tract,places_per_sqmi,Median income,-0.039
+tract,places_per_sqmi,% bachelor's+,0.185
+tract,places_per_sqmi,% under 18,-0.294
+cta,total_places,Tracts in CTA,0.718
+cta,total_places,Population,0.659
+cta,total_places,Land area,0.448
+cta,total_places,Median income,0.258
+cta,total_places,% bachelor's+,0.279
+cta,total_places,% under 18,-0.124
+cta,places_per_1k,Tracts in CTA,-0.247
+cta,places_per_1k,Population,-0.397
+cta,places_per_1k,Land area,-0.306
+cta,places_per_1k,Median income,0.053
+cta,places_per_1k,% bachelor's+,0.208
+cta,places_per_1k,% under 18,-0.492
+cta,places_per_sqmi,Tracts in CTA,0.044
+cta,places_per_sqmi,Population,-0.171
+cta,places_per_sqmi,Land area,-0.618
+cta,places_per_sqmi,Median income,-0.034
+cta,places_per_sqmi,% bachelor's+,0.3
+cta,places_per_sqmi,% under 18,-0.485

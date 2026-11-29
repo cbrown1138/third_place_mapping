@@ -8,6 +8,7 @@ Scores, all on a 0-1 scale:
   local_percentile     TPI formula, (units with fewer places) / (units - 1),
                        ranked among Harris County tracts, or among the 143 CTAs
   per_1k_percentile    the same formula applied to places per 1,000 residents
+                       (blank for units with fewer than MIN_POP residents)
   national_percentile  tracts only: this project's count ranked against the
                        TPI 1.1 national reference distribution (tracts outside
                        Connecticut) in the tract's urban/rural class, as the
@@ -29,6 +30,7 @@ import pandas as pd
 from common import BOUNDARIES, INTERIM, PROCESSED, TAXONOMY, TPI_CATEGORIES, read_tpi, tpi_percentile
 
 DESERT = 0.25
+MIN_POP = 500  # per-resident rates are left blank below this population
 
 
 def count_places(places: pd.DataFrame, key: str, taxonomy: pd.DataFrame) -> pd.DataFrame:
@@ -47,7 +49,8 @@ def count_places(places: pd.DataFrame, key: str, taxonomy: pd.DataFrame) -> pd.D
 
 def add_rates(df: pd.DataFrame) -> pd.DataFrame:
     pop = df["total_population"].astype("Float64")
-    df["places_per_1k"] = (df["total_places"] / pop * 1000).where(pop > 0).round(3)
+    df["low_population"] = pop < MIN_POP
+    df["places_per_1k"] = (df["total_places"] / pop * 1000).where(pop >= MIN_POP).round(3)
     df["places_per_sqmi"] = (df["total_places"] / df["land_sqmi"]).where(df["land_sqmi"] > 0).round(3)
     df["local_percentile"] = tpi_percentile(df["total_places"]).round(6)
     df["per_1k_percentile"] = tpi_percentile(df["places_per_1k"].astype(float)).round(6)

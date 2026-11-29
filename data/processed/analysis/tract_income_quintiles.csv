@@ -1,0 +1,6 @@
+income_quintile,tracts,income_min,income_max,mean_places,median_places,places_per_1k,desert_share,unnamed_share,food_beverage_per_1k,personal_service_per_1k,traditional_retail_per_1k,civic_educational_per_1k,public_spaces_per_1k,cultural_arts_per_1k,commercial_retail_per_1k,fitness_wellness_per_1k,work_creation_per_1k,entertainment_gaming_per_1k
+Q1 lowest,221,11936.0,42729.0,7.26,5.0,2.12,0.308,0.168,0.658,0.132,0.277,0.784,0.161,0.011,0.041,0.042,0.0,0.011
+Q2,221,42740.0,58333.0,7.31,5.0,1.84,0.244,0.183,0.483,0.126,0.261,0.668,0.2,0.007,0.023,0.066,0.0,0.006
+Q3,220,58427.0,75078.0,7.8,5.0,1.82,0.295,0.221,0.661,0.188,0.23,0.449,0.167,0.014,0.039,0.058,0.0,0.011
+Q4,221,75216.0,105667.0,8.47,6.0,1.74,0.271,0.262,0.715,0.176,0.184,0.302,0.211,0.027,0.044,0.073,0.0,0.009
+Q5 highest,221,105677.0,250001.0,11.91,8.0,2.5,0.172,0.239,1.129,0.277,0.158,0.354,0.377,0.029,0.044,0.13,0.0,0.008

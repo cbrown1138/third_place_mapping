@@ -36,13 +36,14 @@ data/
 
 ## Processed outputs (committed)
 
-Rebuilt by running, in order: `fetch_boundaries.py`, `fetch_osm_places.py`, `fetch_acs.py`, `clean_places.py`, `assign_places.py`, `build_scores.py`, `validate.py`.
+Rebuilt by running, in order: `fetch_boundaries.py`, `fetch_osm_places.py`, `fetch_acs.py`, `clean_places.py`, `assign_places.py`, `build_scores.py`, `validate.py`, `analyze.py`.
 
 | File | Built by | Contents |
 | --- | --- | --- |
 | `processed/places.csv` | `clean_places.py`, `assign_places.py` | 12,339 Harris County places from the Nov 28, 2026 OSM pull: OSM ID and link, name, TPI category and type, flags (`has_name`, `in_core`, `in_extended`, `access_private`, `multi_tag`), address tags, lon/lat, `geoid`, `cta_code`. ODbL: credit "© OpenStreetMap contributors" |
-| `processed/tract_scores.csv` | `build_scores.py` | 1,115 tracts: CTA, urban/rural class, ACS 2022 demographics, land area, place counts by category and type, rates, `local_percentile`, `per_1k_percentile`, `national_percentile`, `tpi_percentile`, `desert`, TPI 1.1 count and change |
+| `processed/tract_scores.csv` | `build_scores.py` | 1,115 tracts: CTA, urban/rural class, ACS 2022 demographics, land area, place counts by category and type, rates (blank below 500 residents, flagged `low_population`), `local_percentile`, `per_1k_percentile`, `national_percentile`, `tpi_percentile`, `desert`, TPI 1.1 count and change |
 | `processed/cta_scores.csv` | `build_scores.py` | 143 CTAs: the same measures, with demographics summed from tracts. `median_income_est` is a population-weighted mean of tract medians. Includes a datahouston.org profile link |
+| `processed/analysis/` | `analyze.py` | Phase 3 tables quoted in `docs/findings.md`: correlations, income quintiles, CTA rankings, deserts on both measures, count vs. per-resident rank gaps, missing place types, `headline_stats.json` |
 
 ## Other CTA layers found (not used)
 

@@ -3,3 +3,4 @@ pyogrio
 shapely>=2
 pandas
 requests
+matplotlib

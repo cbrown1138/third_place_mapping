@@ -176,6 +176,14 @@ Steps:
 - Show where the local and national rankings disagree, for example tracts that rank low nationally but high within Harris County.
 - Write up the findings in `docs/findings.md`. This text becomes the web map's story sections.
 
+**Phase 3 result (Nov 29, 2026):** `scripts/analyze.py` writes tables to `data/processed/analysis/` and four figures to `docs/figures/`; the write-up is `docs/findings.md`. Main findings:
+- 289 tracts (1.11 million people) are deserts, and 87 tracts have no third place at all.
+- Ranking CTAs by count mostly ranks them by size (ρ = 0.72 with tract count). Decided: places per 1,000 residents is the default CTA map measure.
+- Places per resident barely track income (ρ = 0.06), but the mix changes. Lower-income areas have more places of worship and convenience stores; higher-income areas have more restaurants and parks.
+- Share of children is the strongest correlate (ρ = −0.49 for CTAs).
+- `national_percentile` overstates Harris County against the 2024 national file; national comparisons use `tpi_percentile`.
+- Tracts with fewer than 500 residents get no per-resident rate (`low_population`).
+
 ### Phase 4: Web map
 
 **Stack** (same as `neighborhood_mapping/web`):
@@ -188,7 +196,7 @@ Steps:
 | Basemap | OpenFreeMap Positron (`https://tiles.openfreemap.org/styles/positron`) |
 | Lint | oxlint |
 | Data | GeoJSON in `web/public/data/`, simplified with mapshaper |
-| Charts | Optional: a small library such as Observable Plot for the CTA profile panel |
+| Charts | Optional: a small library such as Observable Plot for the CTA profile panel. Phase 3 figures use matplotlib (static PNGs in `docs/figures/`) |
 | Story sections | Scrollama, for the later story map |
 | Hosting | GitHub Pages |
 
@@ -207,7 +215,7 @@ Round coordinates to 6 decimal places and drop fields the map doesn't use.
 
 **Must have (first release)**
 
-- Choropleth of CTAs colored by the selected score. Use a sequential, color-blind-safe palette (for example a 5-class blue scale matching the TPI's four bands plus a no-data class), and label each class in words.
+- Choropleth of CTAs colored by the selected score. **Default (decided Nov 29, 2026):** places per 1,000 residents (`per_1k_percentile`) for CTAs and the TPI-style count (`local_percentile`) for tracts. See `docs/findings.md` section 2. Use a sequential, color-blind-safe palette (for example a 5-class blue scale matching the TPI's four bands plus a no-data class), and label each class in words.
 - A geography toggle between CTAs and tracts.
 - A measure picker: local percentile, places per 1,000 residents, total places, and one map per category.
 - A place-points layer that appears when zoomed in, colored by category, with clustering when zoomed out.
