@@ -1,0 +1,11 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [react()],
+  // Relative asset paths, so the built site works from any folder (e.g. a GitHub Pages project site).
+  base: './',
+  // MapLibre loads its web worker from a file next to its module; pre-bundling breaks that path.
+  optimizeDeps: { exclude: ['maplibre-gl'] },
+})

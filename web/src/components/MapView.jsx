@@ -1,0 +1,315 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+// MapLibre finds its web worker as a file next to its own module, which works with the dev server
+// but not in a production build (the bundler doesn't emit it). Import it as an asset instead.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import {
+  BASEMAP_STYLE,
+  CATEGORIES,
+  CLASS_COLORS,
+  COUNTY_BOUNDS,
+  FALLBACK_STYLE,
+  GROUPS,
+  NO_DATA_COLOR,
+  PLACES_MIN_ZOOM,
+  PLACES_UNCLUSTERED_ZOOM,
+  TYPE_LABELS,
+} from '../config'
+import { featureBounds, unitName } from '../lib/measures'
+
+maplibregl.setWorkerUrl(workerUrl)
+
+const GEOS = ['ctas', 'tracts']
+const groupColor = ['match', ['get', 'group'], ...GROUPS.flatMap((g) => [g.key, g.color]), '#666']
+const categoryLabel = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]))
+
+const fillColor = [
+  'match', ['get', '_cls'],
+  0, CLASS_COLORS[0], 1, CLASS_COLORS[1], 2, CLASS_COLORS[2], 3, CLASS_COLORS[3],
+  NO_DATA_COLOR,
+]
+
+// Keep fitted areas clear of the controls panel (left) and, when zooming to one, the profile (right).
+const viewPadding = (withProfile = false) => {
+  if (window.matchMedia('(max-width: 700px)').matches) return 24
+  return { top: 32, bottom: 32, left: 320, right: withProfile ? 400 : 32 }
+}
+
+// The first label layer in the basemap, so the choropleth draws under place names.
+const firstSymbolLayer = (map) => map.getStyle().layers.find((l) => l.type === 'symbol')?.id
+
+function placePopup(p) {
+  const root = document.createElement('div')
+  root.className = 'popup'
+  const title = document.createElement('strong')
+  title.textContent = p.name || `Unnamed ${(TYPE_LABELS[p.type] || p.type).toLowerCase()}`
+  root.append(title)
+  const dl = document.createElement('dl')
+  const rows = [
+    ['Type', TYPE_LABELS[p.type] || p.type],
+    ['Category', categoryLabel[p.category] || p.category],
+  ]
+  if (p.address) rows.push(['Address', p.address])
+  if (!p.named) rows.push(['Note', 'No name in OpenStreetMap, so not counted in the scores'])
+  for (const [k, v] of rows) {
+    const dt = document.createElement('dt')
+    dt.textContent = k
+    const dd = document.createElement('dd')
+    dd.textContent = v
+    dl.append(dt, dd)
+  }
+  root.append(dl)
+  const kind = { n: 'node', w: 'way', r: 'relation' }[p.id[0]]
+  const a = document.createElement('a')
+  a.href = `https://www.openstreetmap.org/${kind}/${p.id.slice(1)}`
+  a.target = '_blank'
+  a.rel = 'noreferrer'
+  a.textContent = 'View or edit in OpenStreetMap'
+  root.append(a)
+  return root
+}
+
+// Full-screen MapLibre map: CTA or tract choropleth, county outline, and third place points.
+const MapView = forwardRef(function MapView(
+  { data, geography, classOf, valueText, selected, places, onSelect, onError },
+  ref,
+) {
+  const containerRef = useRef(null)
+  const mapRef = useRef(null)
+  const readyRef = useRef(false)
+  const addLayersRef = useRef(null)
+  // True between a style's load event and the next setStyle. map.isStyleLoaded() can't be used:
+  // it stays false while tiles load, so data arriving then would never be added.
+  const styleReadyRef = useRef(false)
+  const applied = useRef({})
+  const latest = useRef({})
+  latest.current = { data, geography, classOf, selected, places, onSelect, valueText }
+
+  useImperativeHandle(ref, () => ({
+    resetView() {
+      mapRef.current?.fitBounds(COUNTY_BOUNDS, { padding: viewPadding() })
+    },
+    zoomTo(feature) {
+      mapRef.current?.fitBounds(featureBounds(feature), { padding: viewPadding(true), maxZoom: 14 })
+    },
+  }))
+
+  // Create the map once.
+  useEffect(() => {
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: FALLBACK_STYLE,
+      bounds: COUNTY_BOUNDS,
+      fitBoundsOptions: { padding: viewPadding() },
+      attributionControl: { compact: true },
+      minZoom: 8,
+    })
+    map.addControl(new maplibregl.NavigationControl(), 'top-right')
+    map.addControl(new maplibregl.ScaleControl({ unit: 'imperial' }), 'bottom-right')
+    mapRef.current = map
+    // For browser tests: ?debug exposes the map object.
+    if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) window.__map = map
+
+    const tooltip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'tooltip', offset: 12 })
+    const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '300px' })
+    const hovered = { ctas: null, tracts: null }
+
+    fetch(BASEMAP_STYLE)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((style) => {
+        if (!style || mapRef.current !== map) return
+        styleReadyRef.current = false
+        map.setStyle(style, { diff: false })
+      })
+
+    let handlersAdded = false
+    const addLayers = () => {
+      styleReadyRef.current = true
+      const { data: d } = latest.current
+      if (!d || map.getSource('ctas')) return
+      const before = firstSymbolLayer(map)
+      for (const geo of GEOS) {
+        map.addSource(geo, { type: 'geojson', data: d[geo], promoteId: 'id' })
+        map.addLayer({
+          id: `${geo}-fill`, type: 'fill', source: geo,
+          paint: {
+            'fill-color': fillColor,
+            'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.82, 11, 0.72, 13, 0.5, 15, 0.28],
+          },
+        }, before)
+        map.addLayer({
+          id: `${geo}-line`, type: 'line', source: geo,
+          paint: {
+            'line-color': '#ffffff',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 9, geo === 'ctas' ? 0.8 : 0.3, 14, 1.6],
+          },
+        }, before)
+        map.addLayer({
+          id: `${geo}-hover`, type: 'line', source: geo,
+          paint: {
+            'line-color': '#0b0b0b',
+            'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 1.6, 0],
+          },
+        })
+        map.addLayer({
+          id: `${geo}-selected`, type: 'line', source: geo,
+          filter: ['==', ['get', 'id'], ''],
+          paint: { 'line-color': '#0b0b0b', 'line-width': 3 },
+        })
+      }
+      map.addSource('county', { type: 'geojson', data: d.county })
+      map.addLayer({
+        id: 'county-line', type: 'line', source: 'county',
+        paint: { 'line-color': '#3b3f46', 'line-width': 1.5, 'line-dasharray': [3, 2] },
+      })
+      applied.current = {}
+      map.addSource('places', {
+        type: 'geojson',
+        data: latest.current.places,
+        cluster: true,
+        clusterMaxZoom: PLACES_UNCLUSTERED_ZOOM - 1,
+        clusterRadius: 40,
+      })
+      map.addLayer({
+        id: 'places-clusters', type: 'circle', minzoom: PLACES_MIN_ZOOM, source: 'places', filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': '#3b3f46',
+          'circle-opacity': 0.82,
+          'circle-radius': ['step', ['get', 'point_count'], 10, 25, 14, 100, 18, 400, 23],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+        },
+      })
+      map.addLayer({
+        id: 'places-cluster-count', type: 'symbol', minzoom: PLACES_MIN_ZOOM, source: 'places', filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-size': 11,
+          'text-font': ['Noto Sans Bold'],
+          'text-allow-overlap': true,
+        },
+        paint: { 'text-color': '#ffffff' },
+      })
+      map.addLayer({
+        id: 'places-points', type: 'circle', minzoom: PLACES_MIN_ZOOM, source: 'places', filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': groupColor,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4, 16, 7],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 1.5,
+          'circle-opacity': ['case', ['get', 'named'], 1, 0.55],
+        },
+      })
+      readyRef.current = true
+      applyState()
+
+      if (handlersAdded) return
+      handlersAdded = true
+      for (const geo of GEOS) {
+        map.on('mousemove', `${geo}-fill`, (e) => {
+          if (map.queryRenderedFeatures(e.point, { layers: ['places-points', 'places-clusters'] }).length) return
+          const f = e.features[0]
+          map.getCanvas().style.cursor = 'pointer'
+          if (hovered[geo] !== f.id) {
+            if (hovered[geo] != null) map.setFeatureState({ source: geo, id: hovered[geo] }, { hover: false })
+            hovered[geo] = f.id
+            map.setFeatureState({ source: geo, id: f.id }, { hover: true })
+          }
+          const { valueText: vt, geography: g } = latest.current
+          const el = document.createElement('div')
+          const name = document.createElement('strong')
+          name.textContent = unitName(f.properties, g)
+          const line = document.createElement('span')
+          line.textContent = vt(f.properties)
+          el.append(name, line)
+          tooltip.setLngLat(e.lngLat).setDOMContent(el).addTo(map)
+        })
+        map.on('mouseleave', `${geo}-fill`, () => {
+          map.getCanvas().style.cursor = ''
+          if (hovered[geo] != null) map.setFeatureState({ source: geo, id: hovered[geo] }, { hover: false })
+          hovered[geo] = null
+          tooltip.remove()
+        })
+        map.on('click', `${geo}-fill`, (e) => {
+          if (map.queryRenderedFeatures(e.point, { layers: ['places-points', 'places-clusters'] }).length) return
+          latest.current.onSelect(e.features[0].properties.id)
+        })
+      }
+      map.on('mouseenter', 'places-points', () => {
+        map.getCanvas().style.cursor = 'pointer'
+        tooltip.remove()
+      })
+      map.on('mouseleave', 'places-points', () => (map.getCanvas().style.cursor = ''))
+      map.on('mouseenter', 'places-clusters', () => {
+        map.getCanvas().style.cursor = 'zoom-in'
+        tooltip.remove()
+      })
+      map.on('mouseleave', 'places-clusters', () => (map.getCanvas().style.cursor = ''))
+      map.on('click', 'places-points', (e) => {
+        popup.setLngLat(e.features[0].geometry.coordinates).setDOMContent(placePopup(e.features[0].properties)).addTo(map)
+      })
+      map.on('click', 'places-clusters', async (e) => {
+        const f = e.features[0]
+        const zoom = await map.getSource('places').getClusterExpansionZoom(f.properties.cluster_id)
+        map.easeTo({ center: f.geometry.coordinates, zoom })
+      })
+    }
+
+    addLayersRef.current = addLayers
+    map.on('style.load', addLayers)
+    map.on('error', (e) => {
+      if (e.sourceId && GEOS.includes(e.sourceId)) onError?.(true)
+    })
+
+    return () => {
+      tooltip.remove()
+      popup.remove()
+      map.remove()
+      mapRef.current = null
+      readyRef.current = false
+      styleReadyRef.current = false
+    }
+  }, [onError])
+
+  // Push the current state (classes, geography, selection, places) to the map, changing only
+  // what differs from the last call.
+  function applyState() {
+    const map = mapRef.current
+    const s = latest.current
+    if (!map || !readyRef.current || !s.data || !map.getSource('places')) return
+    const a = applied.current
+    if (a.geography !== s.geography) {
+      for (const geo of GEOS) {
+        const visible = geo === s.geography ? 'visible' : 'none'
+        for (const suffix of ['fill', 'line', 'hover', 'selected']) {
+          map.setLayoutProperty(`${geo}-${suffix}`, 'visibility', visible)
+        }
+      }
+    }
+    if (a.geography !== s.geography || a.classOf !== s.classOf) {
+      const fc = s.data[s.geography]
+      for (const f of fc.features) f.properties._cls = s.classOf(f.properties)
+      map.getSource(s.geography).setData(fc)
+    }
+    if (a.geography !== s.geography || a.selected !== s.selected) {
+      map.setFilter(`${s.geography}-selected`, ['==', ['get', 'id'], s.selected ?? ''])
+    }
+    if (a.places !== s.places) map.getSource('places').setData(s.places)
+    applied.current = { geography: s.geography, classOf: s.classOf, selected: s.selected, places: s.places }
+  }
+
+  // Add the layers if the data arrives after the style has loaded, then keep the map in sync.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !data) return
+    if (!map.getSource('ctas')) {
+      if (styleReadyRef.current) addLayersRef.current?.()
+    } else applyState()
+  })
+
+  return <div ref={containerRef} className="map" aria-label="Map of third places in Harris County" />
+})
+
+export default MapView

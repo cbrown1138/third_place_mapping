@@ -238,6 +238,13 @@ Round coordinates to 6 decimal places and drop fields the map doesn't use.
 - Change over time: re-run the OSM pull each year and compare snapshots.
 - Walking distance (for example, places within a 10-minute walk of each block group) to address the TPI's boundary-effect limitation.
 
+**Phase 4 result (Nov 29, 2026):** the map is in `web/` (see `web/README.md`), and `scripts/export_web.py` writes its data to `web/public/data/`.
+- **Done (must have):** the CTA/tract toggle with its defaults; a measure picker for per resident, total, national TPI (tracts only) and nine categories; a legend with class counts; place clusters and points with category toggles and an unnamed-places option; a profile panel; CTA search; the About panel; the phone layout; keyboard-usable controls.
+- **Done (should have):** shareable URLs, and the national TPI view.
+- **Not done:** the two-CTA comparison view and the linked income scatter plot. They are deferred to "Later".
+- **Tested in a headless browser** at 1280×800 and 375×740: the layers render after repeated reloads; hover, click and select work; the place popup, clusters and category filtering work; the tract toggle and the URL hash work; nothing overflows on a phone.
+- **Point colors:** orange, aqua and violet for the three place groups, checked with the colorblind-safety validator. A choropleth bug was found and fixed: when the data arrived while the basemap's tiles were still loading, the layers were never added.
+
 ### Phase 5: QA and deploy
 
 - Check that the map's numbers match `data/processed/` for 10 random CTAs and 10 random tracts.
@@ -272,6 +279,7 @@ third_place_mapping/
 │   ├── assign_places.py
 │   ├── build_scores.py
 │   ├── validate.py
+│   ├── analyze.py
 │   └── export_web.py
 └── web/                       # Vite + React + MapLibre, as in neighborhood_mapping
     ├── index.html
@@ -284,7 +292,7 @@ third_place_mapping/
         └── components/
             ├── MapView.jsx
             ├── Legend.jsx
-            ├── MeasurePicker.jsx
+            ├── ControlsPanel.jsx  # Geography, measure picker, legend, place toggles
             ├── ProfilePanel.jsx
             ├── Header.jsx
             └── AboutPanel.jsx

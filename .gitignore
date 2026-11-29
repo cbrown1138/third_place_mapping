@@ -16,3 +16,6 @@ __pycache__/
 # Web
 web/node_modules/
 web/dist/
+
+# Browser test output
+.playwright-mcp/

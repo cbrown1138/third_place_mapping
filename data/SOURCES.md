@@ -36,7 +36,7 @@ data/
 
 ## Processed outputs (committed)
 
-Rebuilt by running, in order: `fetch_boundaries.py`, `fetch_osm_places.py`, `fetch_acs.py`, `clean_places.py`, `assign_places.py`, `build_scores.py`, `validate.py`, `analyze.py`.
+Rebuilt by running, in order: `fetch_boundaries.py`, `fetch_osm_places.py`, `fetch_acs.py`, `clean_places.py`, `assign_places.py`, `build_scores.py`, `validate.py`, `analyze.py`, `export_web.py` (writes `web/public/data/`).
 
 | File | Built by | Contents |
 | --- | --- | --- |

@@ -1,0 +1,12 @@
+{
+  "osm_pull": "2026-11-28",
+  "places_total": 12339,
+  "places_named": 9623,
+  "places_scored": 9623,
+  "tpi_places": 8542,
+  "tracts": 1115,
+  "ctas": 143,
+  "population": 4726177,
+  "tract_deserts": 289,
+  "cta_per_1k_deserts": 36
+}
