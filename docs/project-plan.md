@@ -52,7 +52,7 @@ The two TPI sources don't fully agree. `shop=convenience` has a column in the CS
 | --- | --- | --- | --- |
 | Harris County | 1 | Census TIGER/Line 2020, county FIPS `48201` | Study area boundary and clip |
 | 2020 Census tracts | 1,115 (TPI file: 1,066 Urbanized Area, 49 Rural) | Census TIGER/Line 2020 | Fine-grained map layer, and the TPI comparison |
-| Kinder Community Tabulation Areas (CTAs) | About 143 (to confirm) | Kinder Institute, [datahouston.org](https://www.datahouston.org) | Main map layer and neighborhood profiles |
+| Kinder Community Tabulation Areas (CTAs) | 143 | Kinder Institute, [datahouston.org](https://www.datahouston.org) | Main map layer and neighborhood profiles |
 
 ### Scores
 
@@ -83,9 +83,11 @@ TPI scores are national and ranked within urban/rural class. CTA scores are a lo
 | CTA boundaries | Kinder Institute | See CTA sourcing below |
 | Basemap | [OpenFreeMap](https://openfreemap.org/) Positron | Same as `neighborhood_mapping` |
 
-### CTA sourcing (Phase 0 blocker)
+### CTA sourcing
 
-What has been checked so far:
+**Resolved in Phase 0 (Nov 28, 2026).** A public ArcGIS layer of all 143 2020 CTAs, published by Rice GIS, is saved in `data/raw/kinder/` (see `data/SOURCES.md`). Its metadata says each CTA is made of whole Census tracts. `scripts/build_tract_cta_crosswalk.py` confirmed this for 2020 tracts: every one of Harris County's 1,115 tracts lies at least 99.7% inside a single CTA. The result is `data/reference/tract_to_cta.csv`. So tract demographics roll up to CTAs by summing (step 3, first case). The official dataset is Kinder UDP `6ep1wpn43red` (DOI 10.25612/837.6EP1WPN43RED).
+
+The notes below record what was checked first:
 
 - datahouston.org is a JavaScript app that loads its data from a private API, so it offers no file to download. Each CTA has a profile page at `https://www.datahouston.org/neighborhood/K###.html`.
 - A public ArcGIS layer, [Kinder_Community_Tabulation_Area](https://services.arcgis.com/su8ic9KbA7PYVxPS/ArcGIS/rest/services/Kinder_Community_Tabulation_Area/FeatureServer/0), has the fields `kcta_id` (for example `K042`), `kcta_name`, `region`, `cen_lat`, `cen_lng` and `profile`. It holds only **56 CTAs**, clipped to Harris County Precinct 2 (layer name `kinder_cta_pct2_clip`), in EPSG:2278. It confirms the ID format but is not the full set.
@@ -294,8 +296,8 @@ Each script reads from the folder before it and writes to the next one, so the w
 
 | Item | Impact | Plan |
 | --- | --- | --- |
-| Full CTA boundary file isn't public | Blocks the main map layer | Kinder UDP catalog, then ask the Kinder Institute. Fallback: launch with tracts and add CTAs later |
-| CTAs may not nest within 2020 tracts | Demographic roll-up is harder | Block-population weighting |
+| Full CTA boundary file isn't public | Blocks the main map layer | Resolved: public Rice GIS layer of all 143 CTAs (see `data/SOURCES.md`) |
+| CTAs may not nest within 2020 tracts | Demographic roll-up is harder | Resolved: all 1,115 tracts nest (`data/reference/tract_to_cta.csv`) |
 | OSM coverage varies (better in central Houston than in the suburbs and rural east) | Scores reflect mapping effort, not only real places | State it in the About panel. Optional check against another source, such as HCAD business accounts or Overture Places |
 | Current OSM data differs from the TPI's November 2024 pull | Counts won't exactly match the TPI | Expected. The validation report explains the differences |
 | Core or extended tag set as the default score | Changes the headline numbers | Decide in Phase 2 after seeing how many places the extra tags add |

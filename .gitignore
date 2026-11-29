@@ -1,0 +1,18 @@
+.DS_Store
+.claude/settings.local.json
+
+# Raw downloads and intermediate data: large and/or licensed, never committed.
+# Keep the folders themselves via .gitkeep.
+data/raw/**
+!data/raw/**/
+!data/raw/**/.gitkeep
+data/interim/**
+!data/interim/.gitkeep
+
+# Python environment
+.venv/
+__pycache__/
+
+# Web
+web/node_modules/
+web/dist/

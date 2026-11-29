@@ -1,0 +1,5 @@
+geopandas>=1.2
+pyogrio
+shapely>=2
+pandas
+requests
