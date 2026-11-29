@@ -26,7 +26,8 @@ export const DATA_URLS = {
 }
 
 // Sequential blue ramp (one hue, light to dark), four classes plus "no data".
-export const CLASS_COLORS = ['#b7d3f6', '#6da7ec', '#2a78d6', '#104281']
+// Steps 250/350/500/650 of the reference blue ramp: the lightest clears 2:1 against the page.
+export const CLASS_COLORS = ['#86b6ef', '#5598e7', '#256abf', '#104281']
 export const NO_DATA_COLOR = '#dedcd6'
 
 // Percentile measures use the Third Place Index's four bands.

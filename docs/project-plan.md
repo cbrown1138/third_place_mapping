@@ -253,6 +253,15 @@ Round coordinates to 6 decimal places and drop fields the map doesn't use.
 - Deploy `web/dist` to GitHub Pages with a GitHub Actions workflow, and set the Vite `base` to `/third_place_mapping/`.
 - Add the live link and a short methods summary to `README.md`.
 
+**Phase 5 QA (Nov 29, 2026):**
+- **Data:** `scripts/check_web_data.py` compares every field of all 143 CTAs and 1,115 tracts in `web/public/data/` with `data/processed/`, and every place with `places.csv`. All pass.
+- **On screen:** profiles for 10 random CTAs and 10 random tracts match the tables (places, per 1,000 residents, residents, food and beverage count).
+- **Browsers:** tested in headless Chromium at 1280×800 and 375×740. Firefox, Safari and a real phone are still to check by hand; no Playwright Firefox or WebKit engine is installed.
+- **Colors:** the choropleth ramp moved to the reference blue steps 250/350/500/650, so the lightest class clears 2:1 against the page. It passes the ordinal checks (one hue, steps that read light to dark, visible gaps). The point colors passed the all-pairs colorblind checks in Phase 4.
+- **Keyboard:** Tab reaches search, Reset view, About and then the controls panel (moved before the map in the DOM). Arrow keys change the area type and the measure, Enter in search opens a profile, and Escape closes the profile and the About panel. Tracts can only be selected by mouse or touch, or from a CTA profile.
+- **Deploy workflow:** `.github/workflows/pages.yml` runs `npm ci`, lint and build, then deploys `web/dist`, the same as `neighborhood_mapping`. Those build steps pass locally.
+- **Not published (decided Nov 29, 2026):** the repo stays private for now. GitHub's free plan serves Pages only from public repos (`HTTP 422: Your current plan does not support GitHub Pages for this repository`), so the workflow is set to run only by hand. To publish later: make the repo public, or upgrade to GitHub Pro, or host on another static host. Then turn on Pages with GitHub Actions as the source, restore the `push` trigger, and add the live link to `README.md`. The site URL will be https://cbrown1138.github.io/third_place_mapping/.
+
 ---
 
 ## 4. Project Structure
@@ -280,7 +289,8 @@ third_place_mapping/
 │   ├── build_scores.py
 │   ├── validate.py
 │   ├── analyze.py
-│   └── export_web.py
+│   ├── export_web.py
+│   └── check_web_data.py
 └── web/                       # Vite + React + MapLibre, as in neighborhood_mapping
     ├── index.html
     ├── package.json

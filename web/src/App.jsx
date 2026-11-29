@@ -132,17 +132,7 @@ export default function App() {
         onReset={() => mapRef.current?.resetView()}
       />
       <main className="map-area">
-        <MapView
-          ref={mapRef}
-          data={data}
-          geography={geography}
-          classOf={classOf}
-          valueText={valueText}
-          selected={selected}
-          places={places}
-          onSelect={select}
-          onError={setError}
-        />
+        {/* The panel comes before the map in the DOM, so keyboard users reach it first. */}
         <ControlsPanel
           geography={geography}
           onGeography={changeGeography}
@@ -159,6 +149,17 @@ export default function App() {
           placeCounts={placeCounts}
           loading={!data && !error}
           error={error}
+        />
+        <MapView
+          ref={mapRef}
+          data={data}
+          geography={geography}
+          classOf={classOf}
+          valueText={valueText}
+          selected={selected}
+          places={places}
+          onSelect={select}
+          onError={setError}
         />
         {selectedFeature && (
           <ProfilePanel
