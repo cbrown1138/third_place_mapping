@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for `cbrown1138/third_place_mapping` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for `cbrown1138/urban-third-place-mapping` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

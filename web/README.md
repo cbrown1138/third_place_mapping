@@ -2,7 +2,7 @@
 
 React + Vite map of third places across Harris County, using [MapLibre GL JS](https://maplibre.org/) and the OpenFreeMap Positron basemap. Built on the same setup as the `neighborhood_mapping` web app. If the basemap can't load, the data draws on a plain background.
 
-Live: https://cbrown1138.github.io/third_place_mapping/
+Live: https://cbrown1138.github.io/urban-third-place-mapping/
 
 ## Run
 

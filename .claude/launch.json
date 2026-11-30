@@ -10,7 +10,7 @@
     {
       "name": "tpm-web-build",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview", "--prefix", "web", "--", "--port", "4174", "--strictPort", "--base", "/third_place_mapping/"],
+      "runtimeArgs": ["run", "preview", "--prefix", "web", "--", "--port", "4174", "--strictPort", "--base", "/urban-third-place-mapping/"],
       "port": 4174
     }
   ]

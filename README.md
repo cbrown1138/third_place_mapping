@@ -1,4 +1,4 @@
-# third_place_mapping
+# urban-third-place-mapping
 Harris County Third Place Mapping and Analysis
 
 Maps third places (community gathering spaces beyond home and work) across Harris County, Texas, by Census tract and by Kinder Institute Community Tabulation Area (CTA). Uses the definitions and data sources of the national [Third Place Index](https://thirdplaceindex.org/methodology/) (TPI).
@@ -10,7 +10,7 @@ Maps third places (community gathering spaces beyond home and work) across Harri
 
 ## Web map
 
-**Live map: https://cbrown1138.github.io/third_place_mapping/**
+**Live map: https://cbrown1138.github.io/urban-third-place-mapping/**
 
 The code is in [web/](web/) (React, Vite, MapLibre). See [web/README.md](web/README.md) to run it locally. Every push to `main` rebuilds and republishes the site (`.github/workflows/pages.yml`).
 

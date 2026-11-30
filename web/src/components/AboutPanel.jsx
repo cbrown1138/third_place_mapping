@@ -100,7 +100,7 @@ export default function AboutPanel({ meta, onClose }) {
           <li>CTA median income is an estimate: the population-weighted average of its tracts&rsquo; medians.</li>
         </ul>
         <p className="note">
-          Code and data: {link('https://github.com/cbrown1138/third_place_mapping', 'github.com/cbrown1138/third_place_mapping')}
+          Code and data: {link('https://github.com/cbrown1138/urban-third-place-mapping', 'github.com/cbrown1138/urban-third-place-mapping')}
         </p>
       </section>
     </div>

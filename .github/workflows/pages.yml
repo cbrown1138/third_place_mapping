@@ -1,5 +1,5 @@
 # Builds the web map and publishes it to GitHub Pages on every push to main.
-# Site: https://cbrown1138.github.io/third_place_mapping/
+# Site: https://cbrown1138.github.io/urban-third-place-mapping/
 name: Deploy map to GitHub Pages
 
 on:
